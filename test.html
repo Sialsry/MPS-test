@@ -250,7 +250,7 @@
             <input 
                 type="text" 
                 id="endpoint" 
-                placeholder="예: api/music/1/play 또는 api/lyric/1/download"
+                placeholder="예: music/1/play 또는 lyric/1/download"
                 value="api/music/1/play"
             >
         </div>
@@ -271,16 +271,16 @@
                 type="text" 
                 id="serverUrl" 
                 placeholder="백엔드 서버 URL"
-                value="http://localhost:3001"
+                value="http://localhost:3000"
             >
         </div>
 
         <div class="quick-buttons">
-            <button class="quick-button" onclick="setQuickTest('api/music/1/play', 'free')">Free - 음원1 재생</button>
-            <button class="quick-button" onclick="setQuickTest('api/music/2/play', 'standard')">Standard - 음원2 재생</button>
-            <button class="quick-button" onclick="setQuickTest('api/music/3/play', 'business')">Business - 음원3 재생</button>
-            <button class="quick-button" onclick="setQuickTest('api/lyric/1/download', 'free')">Free - 가사1 다운로드</button>
-            <button class="quick-button" onclick="setQuickTest('api/lyric/2/download', 'standard')">Standard - 가사2 다운로드</button>
+            <button class="quick-button" onclick="setQuickTest('music/1/play', 'free')">Free - 음원1 재생</button>
+            <button class="quick-button" onclick="setQuickTest('music/2/play', 'standard')">Standard - 음원2 재생</button>
+            <button class="quick-button" onclick="setQuickTest('music/3/play', 'business')">Business - 음원3 재생</button>
+            <button class="quick-button" onclick="setQuickTest('lyric/1/download', 'free')">Free - 가사1 다운로드</button>
+            <button class="quick-button" onclick="setQuickTest('lyric/2/download', 'standard')">Standard - 가사2 다운로드</button>
         </div>
 
         <div class="action-section">
@@ -385,9 +385,9 @@
 
         function updateButtonText() {
             const endpoint = endpointInput.value.trim();
-            if (endpoint.includes('/music/') && endpoint.includes('/play')) {
+            if (endpoint.includes('music/') && endpoint.includes('/play')) {
                 buttonText.textContent = '재생';
-            } else if (endpoint.includes('/lyric/download')) {
+            } else if (endpoint.includes('lyric/download')) {
                 buttonText.textContent = '가사 다운로드';
             } else {
                 buttonText.textContent = '요청';
@@ -500,7 +500,7 @@
             audioControls.classList.add('hidden');
 
             try {
-                if (endpoint.includes('/music/') && endpoint.includes('/play')) {
+                if (endpoint.includes('music/') && endpoint.includes('/play')) {
                     // 음원 재생 처리
                     const musicId = endpoint.match(/music\/(\d+)\/play/)?.[1];
                     if (!musicId) {
@@ -605,7 +605,7 @@
                         });
                     };
 
-                } else if (endpoint.includes('/lyric/') && endpoint.includes('/download')) {
+                } else if (endpoint.includes('lyric/') && endpoint.includes('/download')) {
                     // 가사 다운로드 처리
                     const musicId = endpoint.match(/lyric\/(\d+)\/download/)?.[1];
                     if (!musicId) {
