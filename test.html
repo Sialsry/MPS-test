@@ -45,7 +45,7 @@
             font-size: 0.9rem;
         }
 
-        .form-group {
+    .form-group {
             margin-bottom: 1.5rem;
         }
 
@@ -57,7 +57,7 @@
             font-size: 0.9rem;
         }
 
-        .form-group input {
+        .form-group input, .mode-buttons button {
             width: 100%;
             padding: 0.75rem;
             border: 2px solid #e1e5e9;
@@ -66,19 +66,39 @@
             transition: border-color 0.3s ease;
         }
 
-        .form-group input:focus {
+        .form-group input:focus, .mode-buttons button:focus {
             outline: none;
             border-color: #667eea;
         }
 
-        .action-section {
+        .mode-buttons {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 0.75rem;
+            margin-bottom: 1.25rem;
+        }
+
+        .mode-buttons button {
+            background: #f3f5f9;
+            cursor: pointer;
+            font-weight: 600;
+        }
+
+        .mode-buttons button.active {
+            background: linear-gradient(135deg, #9157ff 0%, #673ab7 100%);
+            color: #fff;
+            border-color: transparent;
+            box-shadow: 0 6px 14px -6px rgba(103,58,183,0.45);
+        }
+
+    .action-section {
             display: flex;
             align-items: center;
             gap: 1rem;
             margin-top: 2rem;
         }
 
-        .action-button {
+    .action-button {
             flex: 1;
             padding: 0.75rem 1.5rem;
             background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
@@ -119,7 +139,7 @@
         }
 
         .speaker-container.active {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            background: linear-gradient(135deg, #9157ff 0%, #673ab7 100%);
         }
 
         .speaker-container.active .speaker-icon {
@@ -161,6 +181,18 @@
 
         .hidden {
             display: none;
+        }
+
+        body.playing {
+            animation: bgPulse 18s ease-in-out infinite;
+            background-size: 400% 400%;
+            background-image: linear-gradient(120deg,#271e36,#392b53,#4c3871,#673ab7,#9157ff,#673ab7,#4c3871,#392b53,#271e36);
+        }
+
+        @keyframes bgPulse {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
         }
 
         .loading {
@@ -245,13 +277,19 @@
             <p>음원 재생 및 가사 다운로드 테스트</p>
         </div>
 
+        <div class="mode-buttons" id="modeButtons">
+            <button type="button" data-mode="play" class="active">음원 재생</button>
+            <button type="button" data-mode="lyric">가사 다운로드</button>
+        </div>
+
         <div class="form-group">
-            <label for="endpoint">API 엔드포인트</label>
+            <label for="musicId">음원 ID</label>
             <input 
-                type="text" 
-                id="endpoint" 
-                placeholder="예: music/1/play 또는 lyric/1/download"
-                value="api/music/1/play"
+                type="number" 
+                id="musicId" 
+                placeholder="재생 또는 다운로드할 음원 ID"
+                value="1"
+                min="1"
             >
         </div>
 
@@ -265,23 +303,15 @@
             >
         </div>
 
-        <div class="form-group">
-            <label for="serverUrl">서버 URL</label>
-            <input 
-                type="text" 
-                id="serverUrl" 
-                placeholder="백엔드 서버 URL"
-                value="http://localhost:3000"
-            >
-        </div>
+    <!-- 서버 URL & 엔드포인트 입력 제거됨 -->
 
-        <div class="quick-buttons">
+        <!-- <div class="quick-buttons">
             <button class="quick-button" onclick="setQuickTest('music/1/play', 'free')">Free - 음원1 재생</button>
             <button class="quick-button" onclick="setQuickTest('music/2/play', 'standard')">Standard - 음원2 재생</button>
             <button class="quick-button" onclick="setQuickTest('music/3/play', 'business')">Business - 음원3 재생</button>
             <button class="quick-button" onclick="setQuickTest('lyric/1/download', 'free')">Free - 가사1 다운로드</button>
             <button class="quick-button" onclick="setQuickTest('lyric/2/download', 'standard')">Standard - 가사2 다운로드</button>
-        </div>
+        </div> -->
 
         <div class="action-section">
             <button class="action-button" id="actionButton">
@@ -309,9 +339,9 @@
     </div>
 
     <script>
-        const endpointInput = document.getElementById('endpoint');
+    const modeButtons = document.getElementById('modeButtons');
+    const musicIdInput = document.getElementById('musicId');
         const apiKeyInput = document.getElementById('apiKey');
-        const serverUrlInput = document.getElementById('serverUrl');
         const actionButton = document.getElementById('actionButton');
         const buttonText = document.getElementById('buttonText');
         const loadingSpinner = document.getElementById('loadingSpinner');
@@ -364,10 +394,7 @@
         
         
         function setQuickTest(endpoint, grade) {
-            endpointInput.value = endpoint;
             apiKeyInput.value = API_KEYS[grade];
-            updateButtonText();
-            addLog(`퀵 테스트 설정: ${grade} 등급으로 ${endpoint}`, 'request');
         }
 
         // 로그 추가
@@ -381,18 +408,18 @@
         }
 
         // 엔드포인트 변경 감지 및 버튼 텍스트 업데이트
-        endpointInput.addEventListener('input', updateButtonText);
-
         function updateButtonText() {
-            const endpoint = endpointInput.value.trim();
-            if (endpoint.includes('music/') && endpoint.includes('/play')) {
-                buttonText.textContent = '재생';
-            } else if (endpoint.includes('lyric/download')) {
-                buttonText.textContent = '가사 다운로드';
-            } else {
-                buttonText.textContent = '요청';
-            }
+            const activeMode = document.querySelector('#modeButtons button.active')?.dataset.mode || 'play';
+            buttonText.textContent = activeMode === 'play' ? '음원 재생' : '가사 다운로드';
         }
+
+        modeButtons.addEventListener('click', (e) => {
+            if (e.target.matches('button[data-mode]')) {
+                [...modeButtons.querySelectorAll('button')].forEach(btn => btn.classList.remove('active'));
+                e.target.classList.add('active');
+                updateButtonText();
+            }
+        });
 
         function showStatus(message, type) {
             statusMessage.textContent = message;
@@ -437,8 +464,10 @@
         }
 
         // 실제 API 호출 함수
-        async function makeActualRequest(endpoint, apiKey, serverUrl) {
-            const fullUrl = `${serverUrl}/${endpoint}`;
+        const FIXED_SERVER = 'https://backend.klk1.store';
+
+        async function makeActualRequest(endpoint, apiKey) {
+            const fullUrl = `${FIXED_SERVER}/${endpoint}`;
             
             addLog(`요청: ${fullUrl}`, 'request');
             addLog(`API Key: ${apiKey.substring(0, 20)}...`, 'request');
@@ -485,14 +514,16 @@
         }
 
         async function makeRequest() {
-            const endpoint = endpointInput.value.trim();
             const apiKey = apiKeyInput.value.trim();
-            const serverUrl = serverUrlInput.value.trim();
+            const musicId = musicIdInput.value.trim();
+            const activeMode = document.querySelector('#modeButtons button.active')?.dataset.mode || 'play';
 
-            if (!endpoint || !apiKey || !serverUrl) {
-                showStatus('모든 필드를 입력해주세요.', 'error');
+            if (!apiKey || !musicId) {
+                showStatus('필수 필드(API Key, 음원 ID)를 입력해주세요.', 'error');
                 return;
             }
+
+            const endpoint = activeMode === 'play' ? `music/${musicId}/play` : `lyric/${musicId}/download`;
 
             setLoading(true);
             hideStatus();
@@ -500,7 +531,7 @@
             audioControls.classList.add('hidden');
 
             try {
-                if (endpoint.includes('music/') && endpoint.includes('/play')) {
+                if (activeMode === 'play') {
                     // 음원 재생 처리
                     const musicId = endpoint.match(/music\/(\d+)\/play/)?.[1];
                     if (!musicId) {
@@ -509,7 +540,7 @@
 
                     addLog(`음원 ${musicId}번 재생 요청 시작`, 'request');
                     
-                    const result = await makeActualRequest(endpoint, apiKey, serverUrl);
+                    const result = await makeActualRequest(endpoint, apiKey);
                     const response = result.response;
                     const sessionId = result.sessionId;
                     
@@ -523,7 +554,7 @@
                     
                     // 음원 스트리밍 처리 (쿼리 파라미터로 API 키 전달)
                     // 브라우저 오디오 요소는 커스텀 헤더를 보낼 수 없으므로 쿼리 파라미터 사용
-                    const fullUrl = `${serverUrl}/${endpoint}?api_key=${encodeURIComponent(apiKey)}`;
+                    const fullUrl = `${FIXED_SERVER}/${endpoint}?api_key=${encodeURIComponent(apiKey)}`;
                     
                     // Custom fetch로 API 키 헤더를 포함한 프록시 URL 생성
                     // 실제 환경에서는 서버에서 인증된 스트리밍 URL을 제공해야 함
@@ -562,6 +593,7 @@
                     // 실제 재생 시간 추적을 위한 이벤트 리스너
                     audioPlayer.onplay = () => {
                         activateSpeaker();
+                        document.body.classList.add('playing');
                         showStatus(`음원 ${musicId}번 재생 중... (서버에서 자동 추적)`, 'info');
                         addLog(`▶️ 음원 ${musicId}번 재생 시작 - 서버에서 유효재생 자동 판정`, 'response');
                         startPlayTimeTracking();
@@ -569,6 +601,7 @@
                     
                     audioPlayer.onpause = () => {
                         deactivateSpeaker();
+                        document.body.classList.remove('playing');
                         showStatus(`음원 ${musicId}번 일시정지`, 'info');
                         addLog(`⏸️ 음원 ${musicId}번 일시정지`, 'response');
                         pausePlayTimeTracking();
@@ -576,6 +609,7 @@
                     
                     audioPlayer.onended = () => {
                         deactivateSpeaker();
+                        document.body.classList.remove('playing');
                         const finalPlayTime = stopPlayTimeTracking();
                         showStatus(`음원 ${musicId}번 재생 완료`, 'success');
                         addLog(`🏁 음원 ${musicId}번 재생 완료 - 서버에서 자동으로 유효재생 처리`, 'response');
@@ -587,6 +621,7 @@
                     audioPlayer.onerror = (e) => {
                         console.error('오디오 재생 오류:', e);
                         deactivateSpeaker();
+                        document.body.classList.remove('playing');
                         stopPlayTimeTracking();
                         showStatus('오디오 재생 중 오류가 발생했습니다.', 'error');
                         addLog('❌ 오디오 재생 오류', 'error');
@@ -605,7 +640,7 @@
                         });
                     };
 
-                } else if (endpoint.includes('lyric/') && endpoint.includes('/download')) {
+                } else if (activeMode === 'lyric') {
                     // 가사 다운로드 처리
                     const musicId = endpoint.match(/lyric\/(\d+)\/download/)?.[1];
                     if (!musicId) {
@@ -614,7 +649,7 @@
 
                     addLog(`음원 ${musicId}번 가사 다운로드 요청 시작`, 'request');
                     
-                    const { response } = await makeActualRequest(endpoint, apiKey, serverUrl);
+                    const { response } = await makeActualRequest(endpoint, apiKey);
 
                     // 가사 파일 다운로드 (Response 객체 확인)
                     if (!response || typeof response.text !== 'function') {
@@ -655,15 +690,13 @@
         actionButton.addEventListener('click', makeRequest);
 
         // 엔터 키 처리
-        document.addEventListener('keypress', (e) => {
-            if (e.key === 'Enter' && !actionButton.disabled) {
-                makeRequest();
-            }
+        musicIdInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter' && !actionButton.disabled) makeRequest();
         });
 
         // 초기화
-        updateButtonText();
-        addLog('MPS API 테스트 클라이언트 초기화 완료', 'response');
+    updateButtonText();
+    addLog('MPS API 테스트 클라이언트 초기화 완료 (고정 서버 모드)', 'response');
     </script>
 </body>
 </html>
