@@ -507,8 +507,10 @@
                         }
                     });
                     
-                    audioControls.classList.remove('hidden');
-                    
+                    // 오디오 컨트롤은 노출/인터랙션 비활성화 유지
+                    audioPlayer.controls = false;
+                    audioControls.classList.add('hidden');
+
                     showStatus(`음원 ${musicId}번 스트리밍 준비 중...`, 'info');
                     // 로그 제거
                     
